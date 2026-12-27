@@ -17,7 +17,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 
 from grader_common import (  # noqa: E402
     build_fixed200_indices,

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """SizePrint V17 精准模式独立判卷程序（PyTorch，CPU 可运行）。
 
-示例：
+示例（在仓库根目录运行）：
   # 单题判卷：输出判对概率
-  python grader_infer_v17.py --question "What is the capital of Portugal?" \
+  python source/grader/grader_infer_v17.py --question "What is the capital of Portugal?" \
       --gold "Lisbon" --response "Lisbon"
 
   # 固定 200 题完整判卷：answers.json 为 {"IKP_T1_0004": "模型回答", ...}
-  python grader_infer_v17.py --model-dir ../model/v17 --responses answers.json
+  python source/grader/grader_infer_v17.py --model-dir model/v17 --responses answers.json
 
 注意：calibA/calibB 的参数量换算只对固定 200 题完整回答有效；题数不足时只输出逐题概率。
 """
@@ -25,7 +25,9 @@ from scipy import sparse
 from sklearn.feature_extraction.text import HashingVectorizer
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 
 from dataset import detect_format_class, detect_language_class  # noqa: E402
 from features_v8 import build_numeric_struct_v8  # noqa: E402
@@ -236,7 +238,7 @@ def load_response_mapping(path: str | Path, fixed_ids: list[str]) -> dict[str, s
 
 def main():
     ap = argparse.ArgumentParser(description="Standalone V17 precise-mode grader")
-    ap.add_argument("--model-dir", default=str(HERE.parent / "model" / "v17"))
+    ap.add_argument("--model-dir", default=str(HERE.parents[1] / "model" / "v17"))
     ap.add_argument("--vocab", default="", help="optional VocabV6Tokenizer JSON")
     ap.add_argument("--responses", default="", help="JSON mapping fixed question IDs to responses")
     ap.add_argument("--question", default="")

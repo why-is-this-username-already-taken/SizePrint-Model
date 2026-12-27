@@ -33,7 +33,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 
 from model_v14 import build_model_v14_from_config  # noqa: E402
 from tokenized_v8_data import TokenizedV8Dataset  # noqa: E402

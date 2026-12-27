@@ -24,7 +24,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 
 from tokenizer import VocabV6Tokenizer  # noqa: E402
 from features_v8 import build_numeric_struct_v8, fine_soft_bins  # noqa: E402
@@ -107,7 +109,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ikp-root", default="/tmp/ikp_dl/ikp-main")
     ap.add_argument("--out", default=str(HERE / "cache" / "ikp_grader_v15"))
-    ap.add_argument("--vocab", default=str(HERE / ".." / "token_vocab_v6.json"))
+    ap.add_argument("--vocab", default=str(HERE.parents[1] / "token_vocab_v6.json"))
     ap.add_argument("--max-question-chars", type=int, default=300)
     ap.add_argument("--max-gold-chars", type=int, default=200)
     ap.add_argument("--workers", type=int, default=1)

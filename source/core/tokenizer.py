@@ -270,7 +270,7 @@ if __name__ == "__main__":
     import argparse
 
     ap = argparse.ArgumentParser(description="测试 SizePrint v6 分词器")
-    ap.add_argument("--vocab", default=str(Path(__file__).resolve().parent.parent / "token_vocab_v6.json"))
+    ap.add_argument("--vocab", default=str(Path(__file__).resolve().parents[2] / "token_vocab_v6.json"))
     ap.add_argument("--text", default="你好，SizePrint v7 测试：**Markdown** 与 1.24B–10T。\n\n    缩进代码")
     args = ap.parse_args()
     tok = VocabV6Tokenizer(args.vocab)

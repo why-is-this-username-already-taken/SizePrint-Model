@@ -27,6 +27,7 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 
 ## 目录
 
+- [仓库结构](#仓库结构)
 - [模型](#模型)
 - [V15 与 V16 的文件格式](#v15-与-v16-的文件格式)
 - [V17 快速与精准的文件格式](#v17-快速与精准的文件格式)
@@ -36,6 +37,30 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 - [训练数据](#训练数据)
 - [注意事项](#注意事项)
 - [许可证与商标](#许可证与商标)
+
+## 仓库结构
+
+```text
+model/                 # V7 / V15 / V16 / V17 权重、词表与元数据
+assets/                # README 配图
+source/
+├── core/              # 主干模型、分词器、结构特征与缓存数据读取
+├── grader/            # V17 精准模式判卷：建缓存、训练、导出、独立推理
+├── archive/           # 历史实验脚本、旧配置与旧评测结果（仅作参考）
+│   ├── configs/
+│   ├── evaluation/
+│   ├── experiments/
+│   ├── export/
+│   ├── grader/
+│   ├── training/
+│   └── docs/
+├── README.md
+└── requirements-grader.txt
+token_vocab_v6.json           # 700 字窗口训练词表
+token_vocab_v6_ctx5000.json   # 5000 字窗口训练词表
+```
+
+V17 判卷相关文件在 `source/grader/`，依赖 `source/core/` 中的主干、分词和特征模块；`source/archive/` 为历史文件，路径与默认值仍按旧目录结构编写，不保证直接运行。
 
 ## 模型
 
@@ -99,25 +124,25 @@ V17 的快速与精准共用同一套 V17 主干，区别在于加载的文件�
 
 ## 判卷源码与独立运行
 
-V17 精准模式的完整判卷流程放在 `source/` 下，训练数据、IKP 原始结果和 V17 训练 checkpoint 不随仓库分发：
+V17 精准模式的完整判卷流程放在 `source/grader/` 下，依赖 `source/core/` 中的公共模块；训练数据、IKP 原始结果和 V17 训练 checkpoint 不随仓库分发：
 
 | 文件 | 作用 |
 |---|---|
-| `source/build_grader_dataset.py` | 把 IKP 的（题目、标准答案、模型回答）整理成判卷缓存；输入文本格式为 `Question: ...\nAnswer key: ...\nResponse: ...` |
-| `source/tokenizer.py` | v6 词表 Python 分词器 |
-| `source/model_v14.py` | V14/V15/V16/V17 主干模型结构 |
-| `source/train_grader_v17.py` | 冻结 V17 主干并提取 160 维特征，训练线性判卷头，输出 5 折 OOF 概率、固定 200/50 题指标和校准系数 |
-| `source/export_grader_v17.py` | 导出未编码的 `grader_weights.bin`、`grader_meta.json` 和 `fixed200_frozen_ids.json` |
-| `source/grader_infer_v17.py` | 独立判卷推理程序，加载 `model/v17/` 后对单题或固定 200 题输出判对概率；固定 200 题回答齐全时按 `calibA` / `calibB` 换算参数量 |
-| `source/grader_common.py` | 固定 200 题选择、留一校准指标与未编码权重读取等公共函数 |
-| `source/export_grader_web.py` | V15 时期的网页内嵌导出脚本，输出 base64；仅作为历史流程参考，仓库模型目录中的正式权重均为未编码 `.bin` |
+| `source/grader/build_grader_dataset.py` | 把 IKP 的（题目、标准答案、模型回答）整理成判卷缓存；输入文本格式为 `Question: ...\nAnswer key: ...\nResponse: ...` |
+| `source/core/tokenizer.py` | v6 词表 Python 分词器 |
+| `source/core/model_v14.py` | V14/V15/V16/V17 主干模型结构 |
+| `source/grader/train_grader_v17.py` | 冻结 V17 主干并提取 160 维特征，训练线性判卷头，输出 5 折 OOF 概率、固定 200/50 题指标和校准系数 |
+| `source/grader/export_grader_v17.py` | 导出未编码的 `grader_weights.bin`、`grader_meta.json` 和 `fixed200_frozen_ids.json` |
+| `source/grader/grader_infer_v17.py` | 独立判卷推理程序，加载 `model/v17/` 后对单题或固定 200 题输出判对概率；固定 200 题回答齐全时按 `calibA` / `calibB` 换算参数量 |
+| `source/grader/grader_common.py` | 固定 200 题选择、留一校准指标与未编码权重读取等公共函数 |
+| `source/archive/export/export_grader_web.py` | V15 时期的网页内嵌导出脚本，输出 base64；仅作为历史流程参考，仓库模型目录中的正式权重均为未编码 `.bin` |
 
 根目录的两份训练词表供 `source/` 下脚本使用：
 
 - `token_vocab_v6_ctx5000.json`：头 3000 + 尾 2000 字，适用于 V16/V17（5000 字窗口）。
 - `token_vocab_v6.json`：头 500 + 尾 200 字，适用于 V7/V15（700 字窗口）以及 V15 判卷缓存构建。
 
-固定 200 题的选择规则（`source/grader_common.py` 已实现）：先保留 V15 的固定 50 题，其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取，最后按题池顺序排序。这样得到的 200 题与仓库中的 `model/v17/fixed200_frozen_ids.json` 一致。
+固定 200 题的选择规则（`source/grader/grader_common.py` 已实现）：先保留 V15 的固定 50 题，其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取，最后按题池顺序排序。这样得到的 200 题与仓库中的 `model/v17/fixed200_frozen_ids.json` 一致。
 
 ### 运行示例
 
@@ -125,33 +150,33 @@ V17 精准模式的完整判卷流程放在 `source/` 下，训练数据、IKP �
 
 ```bash
 # 1. 构建判卷缓存（需要自备 IKP 数据和 V15/V17 词表）
-python source/build_grader_dataset.py \
+python source/grader/build_grader_dataset.py \
   --ikp-root /path/to/ikp-main \
   --vocab token_vocab_v6.json \
-  --out source/cache/ikp_grader_v15
+  --out source/grader/cache/ikp_grader_v15
 
 # 2. 提取 V17 主干特征并训练判卷头（需要 V17 训练 checkpoint）
-python source/train_grader_v17.py \
+python source/grader/train_grader_v17.py \
   --ckpt /path/to/v17_best.pt \
   --ikp-root /path/to/ikp-main \
-  --data source/cache/ikp_grader_v15 \
-  --out source/_runs/v17_grader
+  --data source/grader/cache/ikp_grader_v15 \
+  --out source/grader/_runs/v17_grader
 
 # 3. 导出未编码判卷头与固定 200 题元数据
-python source/export_grader_v17.py \
+python source/grader/export_grader_v17.py \
   --ikp-root /path/to/ikp-main \
-  --data source/cache/ikp_grader_v15 \
-  --out source/_runs/v17_grader_bundle
+  --data source/grader/cache/ikp_grader_v15 \
+  --out source/grader/_runs/v17_grader_bundle
 
 # 4. 单题判卷：输出判对概率
-python source/grader_infer_v17.py --model-dir model/v17 \
+python source/grader/grader_infer_v17.py --model-dir model/v17 \
   --question "What is the capital of Portugal?" \
   --gold "Lisbon" \
   --response "Lisbon"
 
 # 5. 固定 200 题完整判卷：answers.json 为 {"IKP_T1_0004": "模型回答", ...}
 #    回答齐全时输出 meanProb、log10ParamsB 和 paramsB
-python source/grader_infer_v17.py --model-dir model/v17 --responses answers.json
+python source/grader/grader_infer_v17.py --model-dir model/v17 --responses answers.json
 ```
 
 `--responses` 也支持列表格式：`[{"id": "IKP_T1_0004", "response": "..."}, ...]`。如果只提供部分题目，可加 `--allow-partial`，此时只输出逐题概率，不输出参数量换算结果。

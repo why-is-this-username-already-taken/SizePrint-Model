@@ -11,7 +11,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 from train_grader_head import f1_metrics, param_estimate_metrics  # noqa: E402
 
 IKP = Path("/tmp/ikp_dl/ikp-main")

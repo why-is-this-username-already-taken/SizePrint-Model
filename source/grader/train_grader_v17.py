@@ -22,7 +22,9 @@ from sklearn.feature_extraction.text import HashingVectorizer
 from sklearn.linear_model import SGDClassifier
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CORE))
 
 from build_grader_dataset import load_ikp  # noqa: E402
 from grader_common import (  # noqa: E402

@@ -899,7 +899,7 @@ def collate_samples(batch: List[Dict[str, object]]) -> Dict[str, object]:
 
 def _cli():
     ap = argparse.ArgumentParser(description="SizePrint v7 数据准备 / 自检")
-    ap.add_argument("--project-dir", default=str(Path(__file__).resolve().parent.parent))
+    ap.add_argument("--project-dir", default=str(Path(__file__).resolve().parents[2]))
     ap.add_argument("--build-cache", action="store_true", help="从原始数据构建 cache/train_pairs.parquet")
     ap.add_argument("--min-chars", type=int, default=20)
     ap.add_argument("--smoke-test", action="store_true", help="只抽每数据集前几条，验证标签与分词，不写大缓存")
