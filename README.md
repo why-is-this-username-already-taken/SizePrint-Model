@@ -14,10 +14,32 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 | 档位 | 模型 | 必需文件 | 说明 |
 |---|---|---|---|
 | Flash | V7.2 | `model/v7/weights.bin`、`meta.json`、`vocab.json` | 约 1.98M 参数 |
-| Pro 快速 | V17 主干 | `model/v17/weights.bin`、`meta.json` | 约 1.99M 参数，使用回归头，按回答文本估计 |
-| Pro 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`grader_weights.b64`、`grader_meta.json`、`fixed200_frozen_ids.json` | 同一 V17 主干，改用 200 题判卷头校准 |
+| Pro V15 快速 | V15 主干 | `model/v15/weights.bin`、`meta.json`、`vocab.json` | 约 1.99M 参数，700 字窗口（头 500 + 尾 200），使用回归头 |
+| Pro V15 精准 | V15 主干 + 判卷头 | `model/v15/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.b64`、`grader_meta.json` | 同一 V15 主干，改用固定 50 题判卷头校准 |
+| Pro V16 快速 | V16 主干（复用 V15 权重） | `model/v16/weights.bin`、`meta.json`、`vocab.json` | 约 1.99M 参数，5000 字窗口（头 3000 + 尾 2000），使用回归头 |
+| Pro V16 精准 | V16 主干 + 判卷头 | `model/v16/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.b64`、`grader_meta.json` | 同一 V16 主干，复用固定 50 题判卷头校准 |
+| Pro V17 快速 | V17 主干 | `model/v17/weights.bin`、`meta.json` | 约 1.99M 参数，5000 字窗口，使用回归头 |
+| Pro V17 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`grader_weights.b64`、`grader_meta.json`、`fixed200_frozen_ids.json` | 同一 V17 主干，改用 200 题判卷头校准 |
 
-V7 和 V17 的 `weights.bin` 均为未压缩的原始浮点权重（little-endian float32）；V17 判卷头权重使用纯 `base64` 编码，未做 zlib 压缩。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
+V7、V15、V16 和 V17 的 `weights.bin` 均为未压缩的原始浮点权重（little-endian float32）。V15、V16 和 V17 的判卷头权重使用纯 `base64` 编码，未做 zlib 压缩。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
+
+## V15 与 V16 的文件格式
+
+V15 和 V16 使用同一套 V15 主干权重，区别在输入窗口、元数据和评测口径；仓库为两者分别提供自包含目录 `model/v15/` 与 `model/v16/`。
+
+### Pro V15
+
+- 必需文件：`model/v15/weights.bin`、`model/v15/meta.json`、`model/v15/vocab.json`。
+- `weights.bin`：按 little-endian float32 直接存放，共 1,994,800 个 float32，约 7.98 MB，未做压缩或 base64 编码。
+- `meta.json`：记录 `windowChars = 700`、`headChars = 500`、`tailChars = 200`，以及模型结构、权重名称与偏移（`weightsNames`、`offsets`）、词表大小和验证集指标。
+- 精准模式：额外加载 `grader_weights.b64`（纯 base64，未做 zlib 压缩）和 `grader_meta.json`（固定 50 题判卷配置、题目与校准系数）。
+
+### Pro V16
+
+- 必需文件：`model/v16/weights.bin`、`model/v16/meta.json`、`model/v16/vocab.json`。
+- `weights.bin`：与 V15 的 `weights.bin` 字节一致，都是未压缩的 little-endian float32 原始权重。
+- `meta.json`：记录 `windowChars = 5000`、`headChars = 3000`、`tailChars = 2000`，并记录 V16 在同一验证集上的指标。
+- 精准模式：复用 V15 的固定 50 题判卷头文件，仓库中已放在 `model/v16/` 下。
 
 ## V17 快速与精准的文件格式
 
@@ -51,14 +73,17 @@ V17 的快速与精准共用同一套 V17 主干，区别在于加载的文件�
 | 模型 / 模式 | 评测口径 | MAE（log10） | 中位误差 | 两倍以内 | Spearman |
 |---|---|---:|---:|---:|---:|
 | V7.2 Flash | 验证集 73,023 条回答 / 32 个模型 | 0.52 | 2.69× | 36.9% | 0.619 |
+| V15 Pro 快速 | 验证集 73,023 条回答 / 32 个模型 | 0.507 | 2.61× | 38.4% | 0.630 |
+| V16 Pro 快速 | 验证集 73,023 条回答 / 32 个模型 | 0.501 | 2.51× | 40.0% | 0.649 |
+| V15/V16 Pro 精准 | 固定 50 题、93 个模型，按模型留一校准 | — | 1.78× | 59.1% | — |
 | V17 Pro 快速 | 验证集 73,023 条回答 / 32 个模型 | 0.493 | 2.49× | 41.1% | 0.653 |
 | V17 Pro 精准 | 固定 200 题、93 个模型，按模型留一校准 | — | 1.51× | 68.8% | — |
 
-V17 Pro 快速和精准使用不同的评测口径，不能直接横向比较。精准模式的判卷 F1 约为 96.2%，68.8% 也只对应这套固定 200 题。
+快速模式的四行使用同一验证集口径；精准模式中 V15/V16 使用固定 50 题、V17 使用固定 200 题，数字不能直接横向比较。V17 精准模式的判卷 F1 约为 96.2%，68.8% 只对应这套固定 200 题。
 
 ## 模型结构
 
-模型采用轻量文本编码、池化和 MLP 回归结构。回答文本按 v6 词表分词后，取固定字符窗口的头尾内容；V17 增加了多分支、结构门控和辅助头，精准模式会额外加载判卷头。
+模型采用轻量文本编码、池化和 MLP 回归结构。回答文本按 v6 词表分词后，取固定字符窗口的头尾内容；V15、V16 和 V17 使用多分支、结构门控和辅助头，精准模式会额外加载判卷头。
 
 ## 训练数据
 
@@ -70,7 +95,7 @@ V17 Pro 快速和精准使用不同的评测口径，不能直接横向比较。
 
 - 模型输出的是参数量估计，不是厂商官方参数；部分闭源模型的训练标签来自社区或论文估算。
 - 回答的语言、长度和格式都会影响结果，不建议作为唯一依据。
-- 精准模式的高分依赖固定的 200 题评测协议，不代表任意问题集都能达到同样结果。
+- 精准模式的高分依赖固定的评测协议：V15/V16 为固定 50 题，V17 为固定 200 题，不代表任意问题集都能达到同样结果。
 
 ## 许可证与商标
 
