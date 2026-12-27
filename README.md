@@ -14,10 +14,10 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 | 档位 | 模型 | 必需文件 | 说明 |
 |---|---|---|---|
 | Flash | V7.2 | `model/v7/weights.bin`、`meta.json`、`vocab.json` | 约 1.98M 参数 |
-| Pro 快速 | V17 主干 | `model/v17/weights.b64`、`meta.json` | 约 1.99M 参数，使用回归头，按回答文本估计 |
-| Pro 精准 | V17 主干 + 判卷头 | `model/v17/weights.b64`、`meta.json`、`grader_weights.b64`、`grader_meta.json`、`fixed200_frozen_ids.json` | 同一 V17 主干，改用 200 题判卷头校准 |
+| Pro 快速 | V17 主干 | `model/v17/weights.bin`、`meta.json` | 约 1.99M 参数，使用回归头，按回答文本估计 |
+| Pro 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`grader_weights.b64`、`grader_meta.json`、`fixed200_frozen_ids.json` | 同一 V17 主干，改用 200 题判卷头校准 |
 
-V7 的 `weights.bin` 为原始浮点权重；V17 主干权重使用 `zlib + base64` 编码；V17 判卷头权重使用纯 `base64` 编码。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
+V7 和 V17 的 `weights.bin` 均为未压缩的原始浮点权重（little-endian float32）；V17 判卷头权重使用纯 `base64` 编码，未做 zlib 压缩。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
 
 ## V17 快速与精准的文件格式
 
@@ -25,15 +25,15 @@ V17 的快速与精准共用同一套 V17 主干，区别在于加载的文件�
 
 ### Pro 快速
 
-- 必需文件：`model/v17/weights.b64`、`model/v17/meta.json`。
-- `weights.b64`：先按 little-endian float32 存放权重，再做 zlib 压缩，最后做 base64。解压后为 1,994,800 个 float32，约 7.98 MB。
+- 必需文件：`model/v17/weights.bin`、`model/v17/meta.json`。
+- `weights.bin`：按 little-endian float32 直接存放，共 1,994,800 个 float32，约 7.98 MB，未做压缩或 base64 编码。
 - `meta.json`：记录模型结构、102 个权重张量的名称与偏移（`weightsNames`、`offsets`）、字符窗口（`windowChars = 5000`）、词表大小和验证集指标。
 - 推理方式：输入一段回答文本，按 v6 词表编码，最多取头 3000 字和尾 2000 字，由 V17 的回归头直接输出参数量估计。
 - 只部署快速模式时，不需要判卷头相关文件。
 
 ### Pro 精准
 
-同一套 V17 主干（仍需要 `weights.b64` 和 `meta.json`）之外，还要加载三个判卷头文件：
+同一套 V17 主干（仍需要 `weights.bin` 和 `meta.json`）之外，还要加载三个判卷头文件：
 
 | 文件 | 格式与内容 |
 |---|---|
