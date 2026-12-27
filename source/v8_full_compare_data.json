@@ -1,0 +1,43 @@
+{
+  "split": "validation 73,023 rows / 32 held-out models; same protocol as V7 eval",
+  "sources": {
+    "v7_hub3": "eval_v7_hub3_summary.json (from checkpoints_tune_hub3/eval_val.json)",
+    "v8_main": "eval_v8_main_summary.json (remote checkpoints_v8_full_main/best.pt)",
+    "v8_opt1": "eval_v8_opt1_summary.json (remote checkpoints_v8_full_opt1/best.pt)",
+    "v8_opt2": "eval_v8_opt2_summary.json (remote checkpoints_v8_opt2_npu/best.pt, epoch3, training in progress)"
+  },
+  "metrics": {
+    "v7_hub3": {
+      "mae_log10": 0.51960489670574,
+      "median_factor_error": 2.6935279663752882,
+      "within_2x": 0.3687742218205223,
+      "spearman_log10": 0.6185709453665873,
+      "macro_model_mae_log10": 0.5794900119253185,
+      "macro_model_median_factor_error": 6.3975662705356156
+    },
+    "v8_main": {
+      "mae_log10": 0.5109476474850984,
+      "median_factor_error": 2.6877274213938356,
+      "within_2x": 0.3691165797077633,
+      "spearman_log10": 0.6276234005014468,
+      "macro_model_mae_log10": 0.5723932987474698,
+      "macro_model_median_factor_error": 6.942487165600757
+    },
+    "v8_opt1": {
+      "mae_log10": 0.5319848522084343,
+      "median_factor_error": 2.7273650699191627,
+      "within_2x": 0.3540391383536694,
+      "spearman_log10": 0.585717151341629,
+      "macro_model_mae_log10": 0.6148801876898521,
+      "macro_model_median_factor_error": 9.452721163987771
+    },
+    "v8_opt2_epoch3": {
+      "mae_log10": 0.5289582205019131,
+      "median_factor_error": 2.5511093139648438,
+      "within_2x": 0.3673363186941101,
+      "spearman_log10": 0.5963371495265809,
+      "macro_model_mae_log10": 0.6166920908414468,
+      "macro_model_median_factor_error": 9.70798533401548
+    }
+  }
+}

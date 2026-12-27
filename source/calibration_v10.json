@@ -1,0 +1,57 @@
+{
+  "alpha_family": 0.8,
+  "alpha_open": 0.25,
+  "family_names": [
+    "other",
+    "claude",
+    "openai",
+    "google",
+    "llama",
+    "qwen",
+    "deepseek",
+    "mistral",
+    "glm",
+    "grok",
+    "microsoft",
+    "yi",
+    "kimi",
+    "minimax",
+    "athene",
+    "cohere",
+    "hunyuan",
+    "nvidia",
+    "amazon",
+    "doubao"
+  ],
+  "family_shift": [
+    -0.096,
+    0.336,
+    0.056,
+    0.396,
+    -0.096,
+    -0.136,
+    0.0,
+    -0.116,
+    0.0,
+    0.0,
+    0.0,
+    0.096,
+    0.0,
+    0.0,
+    -0.108,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "open_names": [
+    "closed",
+    "public"
+  ],
+  "open_shift": [
+    0.11125,
+    -0.03
+  ],
+  "fit_on": "validation 73023 rows; CV by model 43.62% within2, MAE 0.5028"
+}

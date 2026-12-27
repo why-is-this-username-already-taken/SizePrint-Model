@@ -1,0 +1,101 @@
+{
+  "version": "v7",
+  "vocab_version": "v6",
+  "vocab_file": "../token_vocab_v6.json",
+  "vocab_size": 17781,
+  "embedding_dim": 104,
+  "max_context_chars": 700,
+  "head_chars": 500,
+  "tail_chars": 200,
+  "bins": {
+    "count": 12,
+    "min_b": 1.24,
+    "max_b": 10000.0,
+    "ratio": 2.1161584986395585,
+    "edges_b": [
+      1.24,
+      2.624037263586078,
+      5.552877457432939,
+      11.750767972418537,
+      24.86648820951633,
+      52.62142974427224,
+      111.3552871341714,
+      235.64543662163348,
+      498.66309474536735,
+      1055.2501465820728,
+      2233.076567008112,
+      4725.543953785187,
+      10000.0
+    ]
+  },
+  "model": {
+    "numeric_struct_dim": 24,
+    "format_classes": 8,
+    "format_emb_dim": 4,
+    "language_classes": 8,
+    "language_emb_dim": 4,
+    "structure_dim": 32,
+    "local_conv": {
+      "type": "depthwise_separable",
+      "kernel_size": 3,
+      "pointwise": true
+    },
+    "pooling": [
+      "head_mean",
+      "head_max",
+      "head_attention",
+      "tail_mean",
+      "tail_max",
+      "tail_attention"
+    ],
+    "attn_hidden": 16,
+    "hidden_dim": 160,
+    "trunk_dim": 96,
+    "dropout": 0.1,
+    "dataset_classes": 10,
+    "length_classes": 8,
+    "aux_tasks": {
+      "dataset": false,
+      "language": true,
+      "format": true,
+      "length": true
+    }
+  },
+  "targets": {
+    "confidence_weights": {
+      "public": 1.0,
+      "medium": 0.9,
+      "low": 0.8
+    },
+    "dual_distance": "u_low + u_high = 1, both predicted in normalized log10 space",
+    "soft_label": "public=one-hot; estimated=Gaussian CDF over log10 bin edges"
+  },
+  "loss": {
+    "main": "huber",
+    "huber_delta": 3.0,
+    "w_bin": 0.25,
+    "w_dist": 0.25,
+    "w_consistency": 0.05,
+    "w_language": 0.1,
+    "w_format": 0.1,
+    "w_length": 0.1,
+    "w_dataset": 0.1
+  },
+  "train": {
+    "epochs": 10,
+    "batch_size": 128,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "warmup_steps": 200,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "val_ratio": 0.1,
+    "split_by_model": true,
+    "num_workers": 2
+  },
+  "parameter_budget": 2000000,
+  "sampling": {
+    "model_row_cap": 1500,
+    "bin_balance_power": 0.3
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "version": "v10",
+  "vocab_version": "v6-fixed-combo",
+  "vocab_file": "../token_vocab_v6.json",
+  "vocab_size": 17781,
+  "embedding_dim": 104,
+  "max_context_chars": 700,
+  "head_chars": 500,
+  "tail_chars": 200,
+  "bins": {
+    "count": 12,
+    "min_b": 1.24,
+    "max_b": 10000.0,
+    "ratio": 2.1161584986395585,
+    "edges_b": [
+      1.24,
+      2.624037263586078,
+      5.552877457432939,
+      11.750767972418537,
+      24.86648820951633,
+      52.62142974427224,
+      111.3552871341714,
+      235.64543662163348,
+      498.66309474536735,
+      1055.2501465820728,
+      2233.076567008112,
+      4725.543953785187,
+      10000.0
+    ]
+  },
+  "model": {
+    "embed_rank": 48,
+    "num_conv_blocks": 3,
+    "conv_kernels": [
+      3,
+      5,
+      7
+    ],
+    "num_chunks": 4,
+    "numeric_struct_dim": 60,
+    "format_classes": 8,
+    "format_emb_dim": 4,
+    "language_classes": 8,
+    "language_emb_dim": 4,
+    "structure_dim": 68,
+    "attn_heads": 4,
+    "use_std_pool": false,
+    "pooling": [
+      "global_mean",
+      "global_max",
+      "attention_0",
+      "attention_1",
+      "attention_2",
+      "attention_3",
+      "chunk_mean_0",
+      "chunk_mean_1",
+      "chunk_mean_2",
+      "chunk_mean_3",
+      "chunk_max_0",
+      "chunk_max_1",
+      "chunk_max_2",
+      "chunk_max_3"
+    ],
+    "fine_bins": 60,
+    "attn_hidden": 24,
+    "hidden_dim": 640,
+    "trunk_dim": 256,
+    "dropout": 0.1,
+    "dataset_classes": 10,
+    "length_classes": 8,
+    "aux_tasks": {
+      "dataset": false,
+      "language": true,
+      "format": true,
+      "length": true,
+      "family": true,
+      "open": true
+    },
+    "direct_regression": true,
+    "struct_emb_dim": 48,
+    "family_classes": 20,
+    "use_family_offset": false,
+    "open_classes": 2,
+    "use_open_offset": false
+  },
+  "targets": {
+    "confidence_weights": {
+      "public": 1.0,
+      "medium": 0.9,
+      "low": 0.8
+    },
+    "fine_bins": 60,
+    "soft_label": "public=one-hot; estimated=Gaussian CDF over 60 log10 fine bin edges"
+  },
+  "loss": {
+    "main": "huber",
+    "huber_delta": 0.5,
+    "w_main": 1.0,
+    "w_bin": 0.03,
+    "w_language": 0.02,
+    "w_format": 0.02,
+    "w_length": 0.02,
+    "w_dataset": 0.0,
+    "w_family": 0.02,
+    "w_thresh": 0.0,
+    "w_open": 0.03
+  },
+  "train": {
+    "epochs": 3,
+    "batch_size": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "warmup_steps": 200,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "val_ratio": 0.1,
+    "split_by_model": true,
+    "num_workers": 0
+  },
+  "parameter_budget": 3200000,
+  "sampling": {
+    "model_row_cap": 2000,
+    "bin_balance_power": 0.3,
+    "subsample_model_cap": true
+  }
+}

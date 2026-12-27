@@ -1,0 +1,22 @@
+{
+  "checkpoint": "old_size_print_ridge_2048_from_baseline_html",
+  "split": "stratified_model_holdout_val",
+  "n_train_reported_in_old_web": 50000,
+  "val_rows": 73023,
+  "rows": 73023,
+  "mae_log10": 0.762893289470362,
+  "median_factor_error": 4.732947294947799,
+  "mean_factor_error": 15.998672783820581,
+  "p90_factor_error": 52.9395782733804,
+  "within_1_5x": 0.1333963271845857,
+  "within_2x": 0.2153978883365515,
+  "within_5x": 0.5224107472987962,
+  "spearman_log10": -0.03922825806683186,
+  "pred_b_median": 41.20346810140452,
+  "true_b_median": 128.0,
+  "pred_log10_std": 0.21083642913356881,
+  "models": 32,
+  "macro_model_mae_log10": 0.8087402108821793,
+  "macro_model_median_factor_error": 18.127314359609535,
+  "macro_model_within_2x": 0.20056518485768232
+}

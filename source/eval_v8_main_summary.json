@@ -1,0 +1,8 @@
+{
+  "mae_log10": 0.5109476474850984,
+  "median_factor_error": 2.6877274213938356,
+  "within_2x": 0.3691165797077633,
+  "spearman_log10": 0.6276234005014468,
+  "macro_model_mae_log10": 0.5723932987474698,
+  "macro_model_median_factor_error": 6.942487165600757
+}

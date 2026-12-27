@@ -1,0 +1,44 @@
+{
+  "experiment": "SizePrint V8 A/B on 3486-row sampled subset (80 models, 3150 train / 336 val, batch 64, 2 epochs, CPU)",
+  "note": "小样本相对对照，绝对指标不能直接和全量 V7 的 0.5196 比；全量 737,363 行尚未在本机跑。",
+  "legacy_expectation_head_high_aux": {
+    "config": "config_v8_legacy.json",
+    "mae_log10": 0.422,
+    "median_factor_error": 2.3659,
+    "within_2x": 0.3512,
+    "public_only_mae_log10": 0.3175,
+    "public_only_within_2x": 0.4521,
+    "macro_model_mae_log10": 0.6093,
+    "spearman_log10": 0.594,
+    "pred_log10_std": 0.1015,
+    "step_stats": {
+      "steps": 100,
+      "avg_loss_reg_share": 0.0638,
+      "last_loss_reg_share": 0.0326,
+      "avg_pred_std_log10": 0.054
+    }
+  },
+  "direct_regression_head_low_aux": {
+    "config": "config_v8_main.json",
+    "mae_log10": 0.3579,
+    "median_factor_error": 2.1143,
+    "within_2x": 0.4554,
+    "public_only_mae_log10": 0.2645,
+    "public_only_within_2x": 0.5824,
+    "macro_model_mae_log10": 0.4824,
+    "spearman_log10": 0.6149,
+    "pred_log10_std": 0.2627,
+    "step_stats": {
+      "steps": 100,
+      "avg_loss_reg_share": 0.3469,
+      "last_loss_reg_share": 0.2476,
+      "avg_pred_std_log10": 0.0765
+    }
+  },
+  "export_runtime_parity": {
+    "python_vs_js_max_abs_log10_diff": 8.70796013074937e-08,
+    "samples_checked": 8,
+    "regressionHead_meta": "direct",
+    "passed": true
+  }
+}
