@@ -1,5 +1,7 @@
 # SizePrint Model
 
+**简体中文** | [English](README.en.md)
+
 <p align="center">
   <img src="assets/logo.png" width="96" alt="SizePrint logo">
 </p>
