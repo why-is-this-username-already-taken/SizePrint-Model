@@ -1,6 +1,6 @@
 # SizePrint Model
 
-> **AI 协助说明**：SizePrint 的模型训练和开发过程中使用了 AI 工具协助。
+> **AI 协助说明**：SizePrint 的模型训练和开发过程中使用了 DeepSeek V4.1 Flash 模型协助。
 
 SizePrint 是一个参数称重器，根据一段模型回答的文本估算其背后的参数规模。本仓库包含模型权重、训练与导出源码；网页端不在这个仓库中。
 
