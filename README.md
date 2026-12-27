@@ -1,13 +1,41 @@
 # SizePrint Model
 
+<p align="center">
+  <img src="assets/logo.png" width="96" alt="SizePrint logo">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a>
+  <img src="https://img.shields.io/badge/models-V7%20%2F%20V15%20%2F%20V16%20%2F%20V17-orange.svg" alt="Models">
+  <img src="https://img.shields.io/badge/weights-raw%20float32-green.svg" alt="Weights">
+  <img src="https://img.shields.io/badge/framework-PyTorch-orange.svg" alt="PyTorch">
+</p>
+
 > **AI 协助说明**：SizePrint 的模型训练和开发过程中使用了 DeepSeek V4.1 Flash 与 Kimi K3.2 Flash 模型协助。
 
 SizePrint 是一个参数称重器，根据一段模型回答的文本估算其背后的参数规模。本仓库包含模型权重、训练与导出源码；网页端不在这个仓库中。
+
+- 模型规模：约 1.98M–1.99M 参数（V7 / V15 / V16 / V17）
+- 推理模式：快速（回归头直接读回答文本）/ 精准（固定题库判卷校准）
+- 权重格式：未压缩 little-endian float32（`.bin`），未做压缩或 base64 编码
+- 开源许可：Apache License 2.0（名称与黑橙标识不在许可范围内）
 
 在线体验：
 
 - 主称重台：https://4kn3thj2nryk4.doubao.link/app/app_17me0v83h09
 - 详细免责声明：https://4kn3thj2nryk4.doubao.link/app/app_17mm8ppqckh
+
+## 目录
+
+- [模型](#模型)
+- [V15 与 V16 的文件格式](#v15-与-v16-的文件格式)
+- [V17 快速与精准的文件格式](#v17-快速与精准的文件格式)
+- [判卷源码与独立运行](#判卷源码与独立运行)
+- [评测](#评测)
+- [模型结构](#模型结构)
+- [训练数据](#训练数据)
+- [注意事项](#注意事项)
+- [许可证与商标](#许可证与商标)
 
 ## 模型
 
