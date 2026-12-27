@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""导出 V15 精准模式判卷头（权重 + 固定 50 题 + 校准系数）供网页内嵌。"""
+"""导出 V15 精准模式判卷头（历史网页内嵌脚本，输出 base64；当前未编码标准见 export_grader_v17.py）。"""
 import base64
 import json
 from collections import Counter

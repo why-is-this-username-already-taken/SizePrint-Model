@@ -1,6 +1,6 @@
 # SizePrint v7 代码说明（历史训练记录）
 
-本目录收录 SizePrint v7/v8 训练、评估、导出脚本与历史实验记录。训练数据与完整 checkpoint 不随本仓库分发。
+本目录收录 SizePrint V7–V17 的训练、评估、判卷与导出脚本，以及历史实验记录。训练数据与完整 checkpoint 不随本仓库分发。
 
 ## 验证与切分修正（2026-12-22）
 
@@ -64,3 +64,61 @@ python3 train.py --config config.json
 ```
 
 缓存写在 `sizeprint_v7/cache/train_pairs.parquet`，检查点写在 `sizeprint_v7/checkpoints/`，都不放临时目录。
+
+---
+
+## V17 判卷流程（固定 200 题）
+
+V17 精准模式使用 V17 主干 + 线性判卷头，评测和校准按固定 200 题口径。相关脚本如下：
+
+- `grader_common.py`：固定 50/200 题选择、按模型留一校准指标、未编码判卷权重读取。
+- `build_grader_dataset.py`：从 IKP 的 93 个开源模型 × 1,311 道 clean 题构建 `cache/ikp_grader_v15`。输入文本格式为 `Question: {q[:300]}\nAnswer key: {gold[:200]}\nResponse: {resp}`，回答放在最后，确保落入 V17 的头 3000 + 尾 2000 字窗口。
+- `train_grader_v17.py`：从 V17 checkpoint 冻结主干并提取 160 维 trunk 特征，拼接 65,536 维 `char_wb` 3–5 gram 哈希特征和 5 维重叠特征，用 `SGDClassifier` 训练判卷头；输出 5 折 OOF 概率、F1、固定 200 题和固定 50 题的留一校准指标，以及 `calibA` / `calibB`。
+- `export_grader_v17.py`：导出 `grader_weights.bin`（未压缩 little-endian float32，66,022 个 float32，264,088 字节）、`grader_meta.json`（固定 200 题与校准信息）和 `fixed200_frozen_ids.json`。
+- `grader_infer_v17.py`：独立判卷命令行程序，输入单题或固定 200 题回答，输出判对概率；200 题回答齐全时按 `log10(参数量B) ≈ calibA × meanProb + calibB` 换算参数量。
+- `export_grader_web.py`：V15 时期网页内嵌导出脚本，输出 base64 的固定 50 题判卷头；保留仅作历史参考，当前仓库标准导出为 `export_grader_v17.py` 的未编码 `.bin`。
+
+固定 200 题选择规则：保留 V15 的固定 50 题；其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取。`grader_common.build_fixed200_indices()` 实现了该规则，输出与 `model/v17/fixed200_frozen_ids.json` 完全一致。
+
+判卷头权重布局（`grader_weights.bin`，全部 little-endian float32）：
+
+1. `coef`：65,701 个（65,536 维哈希特征 + 5 维重叠特征 + 160 维标准化 trunk 特征）
+2. `intercept`：1 个
+3. `trunk_mu`：160 个
+4. `trunk_sd`：160 个
+
+trunk 特征在拼接前按 `((trunk - trunk_mu) / trunk_sd) * 0.5` 标准化。`grader_meta.json` 中的 `intercept` 应与权重文件中的第 65,702 个 float32 一致。
+
+### 命令示例
+
+```bash
+# 根目录词表：token_vocab_v6.json（700 字窗口）与 token_vocab_v6_ctx5000.json（5000 字窗口）
+
+# 1. 构建判卷缓存
+python source/build_grader_dataset.py \
+  --ikp-root /path/to/ikp-main \
+  --vocab token_vocab_v6.json \
+  --out source/cache/ikp_grader_v15
+
+# 2. 训练 V17 判卷头（需要 V17 训练 checkpoint）
+python source/train_grader_v17.py \
+  --ckpt /path/to/v17_best.pt \
+  --ikp-root /path/to/ikp-main \
+  --data source/cache/ikp_grader_v15 \
+  --out source/_runs/v17_grader
+
+# 3. 导出未编码权重与固定 200 题元数据
+python source/export_grader_v17.py \
+  --ikp-root /path/to/ikp-main \
+  --data source/cache/ikp_grader_v15 \
+  --out source/_runs/v17_grader_bundle
+
+# 4. 单题判卷
+python source/grader_infer_v17.py --model-dir model/v17 \
+  --question "What is the capital of Portugal?" --gold "Lisbon" --response "Lisbon"
+
+# 5. 固定 200 题完整判卷
+python source/grader_infer_v17.py --model-dir model/v17 --responses answers.json
+```
+
+依赖见 `source/requirements-grader.txt`。`grader_infer_v17.py` 默认读取根目录的 `token_vocab_v6_ctx5000.json`，面向 `model/v17/` 与固定 200 题判卷协议。训练数据、IKP 原始结果和完整 checkpoint 不随仓库分发。
