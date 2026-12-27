@@ -48,7 +48,7 @@ trunk 特征在拼接前按 `((trunk - trunk_mu) / trunk_sd) * 0.5` 标准化。
 
 ### 命令示例
 
-以下命令均在仓库根目录运行：
+以下命令均在仓库根目录运行。仓库自带 `examples/answers_subset.json`，可直接运行 `python source/grader/grader_infer_v17.py --model-dir model/v17 --responses examples/answers_subset.json --allow-partial` 查看 12 道固定题子集的逐题概率。
 
 ```bash
 # 根目录词表：token_vocab_v6.json（700 字窗口）与 token_vocab_v6_ctx5000.json（5000 字窗口）

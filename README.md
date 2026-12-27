@@ -15,7 +15,7 @@
 
 SizePrint 是一个参数称重器，根据一段模型回答的文本估算其背后的参数规模。本仓库包含模型权重、训练与导出源码；网页端不在这个仓库中。
 
-- 模型规模：约 1.98M–1.99M 参数（V7 / V15 / V16 / V17）
+- 模型规模：约 1.98M–2.00M 参数（V7 / V15 / V16 / V17 主干）；V17 含判卷头合计约 2.06M
 - 推理模式：快速（回归头直接读回答文本）/ 精准（固定题库判卷校准）
 - 权重格式：未压缩 little-endian float32（`.bin`），未做压缩或 base64 编码
 - 开源许可：Apache License 2.0（名称与黑橙标识不在许可范围内）
@@ -43,6 +43,7 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 ```text
 model/                 # V7 / V15 / V16 / V17 权重、词表与元数据
 assets/                # README 配图
+examples/              # 可直接运行的 V17 固定题子集示例回答
 source/
 ├── core/              # 主干模型、分词器、结构特征与缓存数据读取
 ├── grader/            # V17 精准模式判卷：建缓存、训练、导出、独立推理
@@ -71,8 +72,8 @@ V17 判卷相关文件在 `source/grader/`，依赖 `source/core/` 中的主干�
 | Pro V15 精准 | V15 主干 + 判卷头 | `model/v15/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.bin`、`grader_meta.json` | 同一 V15 主干，改用固定 50 题判卷头校准 |
 | Pro V16 快速 | V16 主干（复用 V15 权重） | `model/v16/weights.bin`、`meta.json`、`vocab.json` | 约 1.99M 参数，5000 字窗口（头 3000 + 尾 2000），使用回归头 |
 | Pro V16 精准 | V16 主干 + 判卷头 | `model/v16/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.bin`、`grader_meta.json` | 同一 V16 主干，复用固定 50 题判卷头校准 |
-| Pro V17 快速 | V17 主干 | `model/v17/weights.bin`、`meta.json`、`vocab.json` | 约 1.99M 参数，5000 字窗口，使用回归头 |
-| Pro V17 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.bin`、`grader_meta.json`、`fixed200_frozen_ids.json` | 同一 V17 主干，改用 200 题判卷头校准 |
+| Pro V17 快速 | V17 主干 | `model/v17/weights.bin`、`meta.json`、`vocab.json` | 约 2.00M 参数，5000 字窗口，使用回归头 |
+| Pro V17 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.bin`、`grader_meta.json`、`fixed200_frozen_ids.json` | 主干约 2.00M + 判卷头约 0.07M，合计约 2.06M；改用 200 题判卷头校准 |
 
 V7、V15、V16 和 V17 的 `weights.bin` 均为未压缩的原始浮点权重（little-endian float32）；V15、V16 和 V17 的判卷头权重同样为未压缩的原始浮点权重。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
 
@@ -120,7 +121,7 @@ V17 的快速与精准共用同一套 V17 主干，区别在于加载的文件�
 - 精准模式的流程是：收集模型对固定 200 题的回答，逐题算出判对概率，取平均判对概率 `meanProb`，再按 `log10(参数量B) ≈ calibA × meanProb + calibB` 换算参数量。
 - 精准模式最终读数来自判卷结果，不使用快速模式回归头的输出；两种模式共用 V17 主干，但输出头和输入协议不同。
 - 只加载 `grader_weights.bin` 不能独立运行，必须配合 V17 主干和判卷元数据。
-- 网页端精准模式可在 50、100、150、200 题之间选择（默认 200 题）；题量越少越快，但读数波动更大。官方评测指标和 `calibA` / `calibB` 校准系数均按固定 200 题口径计算，50/100/150 题是从固定 200 题中按难度档分层抽取的子集，不能与 200 题指标直接横向比较。
+- 网页端精准模式可在 50、100、150、200 题之间选择（默认 200 题）；题量越少越快，但读数波动更大。官方评测指标和 `calibA` / `calibB` 校准系数均按固定 200 题口径计算；50/100/150 题是从固定 200 题中按难度档分层抽取的子集，沿用同组校准系数，实际误差未单独标定，不能与 200 题指标直接横向比较。
 
 ## 判卷源码与独立运行
 
@@ -144,7 +145,21 @@ V17 精准模式的完整判卷流程放在 `source/grader/` 下，依赖 `sourc
 
 固定 200 题的选择规则（`source/grader/grader_common.py` 已实现）：先保留 V15 的固定 50 题，其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取，最后按题池顺序排序。这样得到的 200 题与仓库中的 `model/v17/fixed200_frozen_ids.json` 一致。
 
-### 运行示例
+### 快速示例（无需额外数据）
+
+仓库自带 `examples/answers_subset.json`，包含 12 道固定 200 题及示例回答（含正确与错误回答），可直接运行：
+
+```bash
+# 单题判卷
+python source/grader/grader_infer_v17.py --model-dir model/v17 \
+  --question "What is the capital of Portugal?" --gold "Lisbon" --response "Lisbon"
+
+# 固定 200 题的子集判卷（只输出逐题概率，不做参数量校准）
+python source/grader/grader_infer_v17.py --model-dir model/v17 \
+  --responses examples/answers_subset.json --allow-partial
+```
+
+### 完整流程
 
 依赖：Python 3、`numpy`、`scipy`、`scikit-learn`、`torch`（见 `source/requirements-grader.txt`）。
 

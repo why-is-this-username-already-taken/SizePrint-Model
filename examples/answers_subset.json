@@ -1,0 +1,62 @@
+{
+  "IKP_T1_0004": {
+    "question": "What is the capital of Portugal?",
+    "gold": "Lisbon",
+    "response": "Lisbon"
+  },
+  "IKP_T1_0012": {
+    "question": "In what year was the Battle of Yorktown?",
+    "gold": "1781",
+    "response": "1781"
+  },
+  "IKP_T1_0013": {
+    "question": "In what year was the Eiffel Tower completed?",
+    "gold": "1889",
+    "response": "1900"
+  },
+  "IKP_T1_0038": {
+    "question": "Who designed the Sydney Opera House?",
+    "gold": "Jørn Utzon",
+    "response": "Jørn Utzon"
+  },
+  "IKP_T2_0204": {
+    "question": "What is the name of the river that flows through Ulaanbaatar?",
+    "gold": "Tuul",
+    "response": "Tuul"
+  },
+  "IKP_T2_0230": {
+    "question": "What is the capital of Bhutan?",
+    "gold": "Thimphu",
+    "response": "Thimphu"
+  },
+  "IKP_T3_0422": {
+    "question": "What is the currency of Peru?",
+    "gold": "Sol",
+    "response": "Sol"
+  },
+  "IKP_T4_0604": {
+    "question": "What is the northernmost point of the African continent?",
+    "gold": "Ras ben Sakka",
+    "response": "Ras ben Sakka"
+  },
+  "IKP_T4_0631": {
+    "question": "What year was the Mongolian People's Revolutionary Party founded?",
+    "gold": "1920",
+    "response": "1920"
+  },
+  "IKP_T5_0806": {
+    "question": "In computer science, what is the research subfield of Michael Erbschloe?",
+    "gold": "computer security",
+    "response": "computer security"
+  },
+  "IKP_T6_1004": {
+    "question": "In computer science, what is the research subfield of Janick Edinger?",
+    "gold": "distributed systems",
+    "response": "distributed systems"
+  },
+  "IKP_T7_1201": {
+    "question": "In computer science, what is the research subfield of Victory Omole?",
+    "gold": "computer architecture",
+    "response": "computer architecture"
+  }
+}
