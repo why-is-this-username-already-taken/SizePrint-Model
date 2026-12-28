@@ -224,5 +224,83 @@
   "selectionNote": "保留原固定50题，另按T1–T7剩余题量比例分层等距补150题"
  },
  "calibA": 6.189493647207399,
- "calibB": -1.5183718001705613
+ "calibB": -1.5183718001705613,
+ "subsetMetrics": {
+  "50": {
+   "questions": 50,
+   "tierCounts": {
+    "T1": 8,
+    "T2": 7,
+    "T3": 7,
+    "T4": 7,
+    "T5": 7,
+    "T6": 7,
+    "T7": 7
+   },
+   "looW2": 0.538,
+   "looMedianFactor": 1.86,
+   "calibA": 5.8252,
+   "calibB": -1.3058,
+   "deployedW2": 0.559,
+   "deployedMedianFactor": 1.85,
+   "deployedMae": 0.3233
+  },
+  "100": {
+   "questions": 100,
+   "tierCounts": {
+    "T1": 16,
+    "T2": 15,
+    "T3": 14,
+    "T4": 14,
+    "T5": 14,
+    "T6": 14,
+    "T7": 13
+   },
+   "looW2": 0.71,
+   "looMedianFactor": 1.68,
+   "calibA": 6.5288,
+   "calibB": -1.7612,
+   "deployedW2": 0.645,
+   "deployedMedianFactor": 1.73,
+   "deployedMae": 0.2745
+  },
+  "150": {
+   "questions": 150,
+   "tierCounts": {
+    "T1": 23,
+    "T2": 23,
+    "T3": 21,
+    "T4": 21,
+    "T5": 21,
+    "T6": 21,
+    "T7": 20
+   },
+   "looW2": 0.677,
+   "looMedianFactor": 1.55,
+   "calibA": 6.1393,
+   "calibB": -1.479,
+   "deployedW2": 0.677,
+   "deployedMedianFactor": 1.49,
+   "deployedMae": 0.2608
+  },
+  "200": {
+   "questions": 200,
+   "tierCounts": {
+    "T1": 31,
+    "T2": 30,
+    "T3": 28,
+    "T4": 28,
+    "T5": 28,
+    "T6": 28,
+    "T7": 27
+   },
+   "looW2": 0.6882,
+   "looMedianFactor": 1.513,
+   "calibA": 6.1895,
+   "calibB": -1.5184,
+   "deployedW2": 0.699,
+   "deployedMedianFactor": 1.5,
+   "deployedMae": 0.2542
+  }
+ }
 }

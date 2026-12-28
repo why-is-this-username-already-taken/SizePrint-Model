@@ -32,6 +32,8 @@ def main():
     ap = argparse.ArgumentParser(description="Export V17 grader head as raw float32 binary")
     ap.add_argument("--head", default=str(HERE / "_runs" / "v17_grader" / "grader_head.npz"))
     ap.add_argument("--cv", default=str(HERE / "_runs" / "v17_grader" / "cv_metrics.json"))
+    ap.add_argument("--subsets", default="",
+                    help="optional subset_calibration.json from eval_subsets_v17.py")
     ap.add_argument("--data", default=str(HERE / "cache" / "ikp_grader_v15"))
     ap.add_argument("--ikp-root", default="/tmp/ikp_dl/ikp-main")
     ap.add_argument("--out", default=str(HERE / "_runs" / "v17_grader_bundle"))
@@ -104,6 +106,10 @@ def main():
     }
     calib_a = float(cv["calibA"])
     calib_b = float(cv["calibB"])
+    subset_metrics = None
+    if args.subsets:
+        subset_data = json.loads(Path(args.subsets).read_text(encoding="utf-8"))
+        subset_metrics = subset_data.get("subsetMetrics") or subset_data
     meta = {
         "nHash": 65536,
         "nOverlap": 5,
@@ -117,6 +123,8 @@ def main():
         "tiers": tiers,
         "questions": qs,
     }
+    if subset_metrics is not None:
+        meta["subsetMetrics"] = subset_metrics
     (out / "grader_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False), encoding="utf-8"
     )
@@ -127,6 +135,8 @@ def main():
         "calibA": calib_a,
         "calibB": calib_b,
     }
+    if subset_metrics is not None:
+        frozen["subsetMetrics"] = subset_metrics
     (out / "fixed200_frozen_ids.json").write_text(
         json.dumps(frozen, ensure_ascii=False, indent=1), encoding="utf-8"
     )

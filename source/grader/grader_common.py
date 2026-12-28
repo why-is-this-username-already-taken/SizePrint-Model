@@ -77,6 +77,44 @@ def build_fixed200_indices(question_ids: list[str], tier_lookup: dict[str, str] 
     return selected, info
 
 
+def web_subset_indices(question_ids: list[str], n: int,
+                       tier_lookup: dict[str, str] | None = None) -> list[int]:
+    """复现网页端 selectProbeQuestions(n) 的分层子集选择。
+
+    题目按 tier 首次出现顺序分组；每组名额为 n * len(group) / total，
+    先取整数、余数按小数部分从大到小补齐；组内用 (j + 0.5) * len / count 等距抽取。
+    """
+    qids = [str(x) for x in question_ids]
+    total = len(qids)
+    n = int(n)
+    if n <= 0:
+        raise ValueError("subset size must be positive")
+    if n >= total:
+        return list(range(total))
+    tier_lookup = dict(tier_lookup or {})
+    groups: dict[str, list[int]] = {}
+    for i, qid in enumerate(qids):
+        tier = tier_lookup.get(qid) or tier_of(qid)
+        groups.setdefault(tier, []).append(i)
+    keys = list(groups.keys())
+    quotas = [n * len(groups[k]) / total for k in keys]
+    counts = [int(q) for q in quotas]
+    left = n - sum(counts)
+    order = sorted(range(len(keys)), key=lambda i: (-(quotas[i] - counts[i]), i))
+    for j in range(left):
+        counts[order[j % len(order)]] += 1
+    selected: list[int] = []
+    for k, c in zip(keys, counts):
+        group = groups[k]
+        if c <= 0:
+            continue
+        if c >= len(group):
+            selected.extend(group)
+            continue
+        selected.extend(group[int((j + 0.5) * len(group) / c)] for j in range(c))
+    return selected
+
+
 def loo_calibration_metrics(prob: np.ndarray, model_index: np.ndarray, question_index: np.ndarray,
                             logp: np.ndarray, selected: list[int]) -> dict:
     """在指定题目集合上做按模型留一校准，返回 2 倍以内命中率、中位倍数与全量拟合系数。"""

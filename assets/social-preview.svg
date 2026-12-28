@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<defs>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#c9c2b4" stroke-opacity=".28" stroke-width="1"/>
+  </pattern>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#f4511e"/>
+  </marker>
+</defs>
+<rect width="1280" height="640" fill="#f0ece2"/>
+<rect width="1280" height="640" fill="url(#grid)"/>
+<rect x="0" y="0" width="1280" height="10" fill="#f4511e"/>
+<line x1="64" y1="104" x2="1216" y2="104" stroke="#12100d" stroke-width="1.6"/>
+<g transform="translate(64,44)">
+  <rect x="0" y="0" width="26" height="26" fill="#12100d"/>
+  <rect x="22" y="20" width="11" height="11" fill="#f4511e"/>
+  <text x="46" y="20" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="18" font-weight="700" letter-spacing="1.5" fill="#12100d">SIZEPRINT™</text>
+  <text x="245" y="20" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif" font-size="15" fill="#6b6559">参数称重器</text>
+</g>
+<text x="64" y="208" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="14" font-weight="600" letter-spacing="2" fill="#f4511e">TEXT FORENSICS FOR MODEL SIZE</text>
+<text x="60" y="358" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif" font-size="118" font-weight="900" letter-spacing="-3" fill="#12100d">给回答称个重量</text>
+<circle cx="1072" cy="330" r="28" fill="none" stroke="#f4511e" stroke-width="14"/>
+<rect x="64" y="410" width="420" height="8" fill="#f4511e"/>
+<text x="64" y="472" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif" font-size="28" font-weight="600" fill="#12100d">只读最终回答，从写法里找参数指纹。</text>
+<text x="64" y="518" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif" font-size="18" fill="#6b6559">V7.2 Flash · V17 Pro 快速 / 精准 · 50–200 题判卷 · 浏览器离线可用</text>
+<g transform="translate(64,570)">
+  <rect x="0" y="0" width="1048" height="34" fill="#12100d"/>
+  <text x="18" y="22" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="1.2" fill="#f0ece2">OPEN SOURCE · APACHE-2.0 · github.com/why-is-this-username-already-taken/SizePrint-Model</text>
+</g>
+</svg>

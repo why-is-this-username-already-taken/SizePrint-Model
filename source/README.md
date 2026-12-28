@@ -1,5 +1,7 @@
 # SizePrint 源码说明
 
+**简体中文** | [English](README.en.md)
+
 本目录收录 SizePrint V7–V17 的训练、评估、判卷与导出脚本，以及历史实验记录。训练数据与完整 checkpoint 不随本仓库分发。
 
 ## 目录结构
@@ -17,11 +19,12 @@ source/
 │   ├── training/          # 旧版训练、分词缓存与切分脚本
 │   └── docs/              # 历史记录
 ├── README.md
+├── README.en.md
 └── requirements-grader.txt
 ```
 
 - `core/`：当前 V17 判卷依赖的公共模块，包括 `model_v14.py` 及其依赖的 V9/V10/V12/V13 模型结构、`tokenizer.py`、`dataset.py`、`features_v8.py`、`tokenized_v8_data.py`。
-- `grader/`：当前 V17 精准模式判卷流程，包含建缓存、训练、导出和独立推理脚本。
+- `grader/`：当前 V17 精准模式判卷流程，包含建缓存、训练、导出、独立推理和子集标定脚本。
 - `archive/`：历史文件仅作参考，其路径与默认值仍按旧目录结构编写，不保证直接运行；详见 `archive/README.md`。
 
 ## V17 判卷流程（固定 200 题）
@@ -31,11 +34,14 @@ V17 精准模式使用 V17 主干 + 线性判卷头，评测和校准按固定 2
 - `grader/grader_common.py`：固定 50/200 题选择、按模型留一校准指标、未编码判卷权重读取。
 - `grader/build_grader_dataset.py`：从 IKP 的 93 个开源模型 × 1,311 道 clean 题构建缓存（默认 `grader/cache/ikp_grader_v15`）。输入文本格式为 `Question: {q[:300]}\nAnswer key: {gold[:200]}\nResponse: {resp}`，回答放在最后，确保落入 V17 的头 3000 + 尾 2000 字窗口。
 - `grader/train_grader_v17.py`：从 V17 checkpoint 冻结主干并提取 160 维 trunk 特征，拼接 65,536 维 `char_wb` 3–5 gram 哈希特征和 5 维重叠特征，用 `SGDClassifier` 训练判卷头；输出 5 折 OOF 概率、F1、固定 200 题和固定 50 题的留一校准指标，以及 `calibA` / `calibB`。
-- `grader/export_grader_v17.py`：导出 `grader_weights.bin`（未压缩 little-endian float32，66,022 个 float32，264,088 字节）、`grader_meta.json`（固定 200 题与校准信息）和 `fixed200_frozen_ids.json`。
+- `grader/eval_subsets_v17.py`：读取 5 折 OOF 概率，对 50/100/150/200 题分别计算留一校准与直接沿用 200 题系数的部署指标；`--update-meta` 可写入 `model/v17/grader_meta.json` 与 `fixed200_frozen_ids.json`。
+- `grader/export_grader_v17.py`：导出 `grader_weights.bin`（未压缩 little-endian float32，66,022 个 float32，264,088 字节）、`grader_meta.json`（固定 200 题与校准信息）和 `fixed200_frozen_ids.json`；可选 `--subsets` 写入子集标定结果。
 - `grader/grader_infer_v17.py`：独立判卷命令行程序，输入单题或固定 200 题回答，输出判对概率；200 题回答齐全时按 `log10(参数量B) ≈ calibA × meanProb + calibB` 换算参数量。
 - `archive/export/export_grader_web.py`：V15 时期网页内嵌导出脚本，输出 base64 的固定 50 题判卷头；保留仅作历史参考，当前仓库标准导出为 `grader/export_grader_v17.py` 的未编码 `.bin`。
 
 固定 200 题选择规则：保留 V15 的固定 50 题；其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取。`grader/grader_common.py` 中的 `build_fixed200_indices()` 实现了该规则，输出与 `model/v17/fixed200_frozen_ids.json` 完全一致。
+
+网页子集选择规则：`grader/grader_common.py` 的 `web_subset_indices()` 在固定 200 题池内按 T1–T7 首次出现顺序分组，各档名额按题量比例用最大余数法分配，余数相同按原顺序，档内按 `int((j + 0.5) * m / k)` 等距抽取，最后按题池顺序输出；与网页 `selectProbeQuestions()` 一致。`grader/eval_subsets_v17.py` 使用该规则输出 `subsetMetrics`（包含 T1–T7 配额、留一与部署两套指标）。
 
 判卷头权重布局（`grader_weights.bin`，全部 little-endian float32）：
 
@@ -66,17 +72,25 @@ python source/grader/train_grader_v17.py \
   --data source/grader/cache/ikp_grader_v15 \
   --out source/grader/_runs/v17_grader
 
-# 3. 导出未编码权重与固定 200 题元数据
+# 3. 计算 50/100/150/200 题子集标定
+python source/grader/eval_subsets_v17.py \
+  --data source/grader/cache/ikp_grader_v15 \
+  --prob source/grader/_runs/v17_grader/grader_prob_allfeats.npy \
+  --meta model/v17/grader_meta.json \
+  --out source/grader/_runs/v17_grader/subset_calibration.json
+
+# 4. 导出未编码权重与固定 200 题元数据
 python source/grader/export_grader_v17.py \
   --ikp-root /path/to/ikp-main \
   --data source/grader/cache/ikp_grader_v15 \
+  --subsets source/grader/_runs/v17_grader/subset_calibration.json \
   --out source/grader/_runs/v17_grader_bundle
 
-# 4. 单题判卷
+# 5. 单题判卷
 python source/grader/grader_infer_v17.py --model-dir model/v17 \
   --question "What is the capital of Portugal?" --gold "Lisbon" --response "Lisbon"
 
-# 5. 固定 200 题完整判卷
+# 6. 固定 200 题完整判卷
 python source/grader/grader_infer_v17.py --model-dir model/v17 --responses answers.json
 ```
 

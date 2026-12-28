@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/models-V7%20%2F%20V15%20%2F%20V16%20%2F%20V17-orange.svg" alt="Models">
   <img src="https://img.shields.io/badge/weights-raw%20float32-green.svg" alt="Weights">
   <img src="https://img.shields.io/badge/framework-PyTorch-orange.svg" alt="PyTorch">
+  <a href="https://github.com/why-is-this-username-already-taken/SizePrint-Model/actions/workflows/smoke.yml"><img src="https://github.com/why-is-this-username-already-taken/SizePrint-Model/actions/workflows/smoke.yml/badge.svg?branch=main" alt="Smoke test"></a>
 </p>
 
 > **AI 协助说明**：SizePrint 的模型训练和开发过程中使用了 DeepSeek V4.1 Flash 与 Kimi K3.2 Flash 模型协助。
@@ -31,6 +32,7 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 
 - [仓库结构](#仓库结构)
 - [模型](#模型)
+- [模式示意图](#模式示意图)
 - [V15 与 V16 的文件格式](#v15-与-v16-的文件格式)
 - [V17 快速与精准的文件格式](#v17-快速与精准的文件格式)
 - [判卷源码与独立运行](#判卷源码与独立运行)
@@ -43,8 +45,10 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 ## 仓库结构
 
 ```text
+.github/
+└── workflows/         # GitHub Actions 冒烟测试
 model/                 # V7 / V15 / V16 / V17 权重、词表与元数据
-assets/                # README 配图
+assets/                # README 配图与社交预览图
 examples/              # 可直接运行的 V17 固定题子集示例回答
 source/
 ├── core/              # 主干模型、分词器、结构特征与缓存数据读取
@@ -58,6 +62,7 @@ source/
 │   ├── training/
 │   └── docs/
 ├── README.md
+├── README.en.md
 └── requirements-grader.txt
 token_vocab_v6.json           # 700 字窗口训练词表
 token_vocab_v6_ctx5000.json   # 5000 字窗口训练词表
@@ -78,6 +83,12 @@ V17 判卷相关文件在 `source/grader/`，依赖 `source/core/` 中的主干�
 | Pro V17 精准 | V17 主干 + 判卷头 | `model/v17/weights.bin`、`meta.json`、`vocab.json`、`grader_weights.bin`、`grader_meta.json`、`fixed200_frozen_ids.json` | 主干约 2.00M + 判卷头约 0.07M，合计约 2.06M；改用 200 题判卷头校准 |
 
 V7、V15、V16 和 V17 的 `weights.bin` 均为未压缩的原始浮点权重（little-endian float32）；V15、V16 和 V17 的判卷头权重同样为未压缩的原始浮点权重。权重布局和字段说明见各目录的 `meta.json`，训练、评估和导出脚本都在 `source/` 下。
+
+## 模式示意图
+
+| 快速模式 | 精准模式 |
+|---|---|
+| ![快速模式流程](assets/fast-flow.svg) | ![精准模式流程](assets/precise-flow.svg) |
 
 ## V15 与 V16 的文件格式
 
@@ -123,7 +134,7 @@ V17 的快速与精准共用同一套 V17 主干，区别在于加载的文件�
 - 精准模式的流程是：收集模型对固定 200 题的回答，逐题算出判对概率，取平均判对概率 `meanProb`，再按 `log10(参数量B) ≈ calibA × meanProb + calibB` 换算参数量。
 - 精准模式最终读数来自判卷结果，不使用快速模式回归头的输出；两种模式共用 V17 主干，但输出头和输入协议不同。
 - 只加载 `grader_weights.bin` 不能独立运行，必须配合 V17 主干和判卷元数据。
-- 网页端精准模式可在 50、100、150、200 题之间选择（默认 200 题）；题量越少越快，但读数波动更大。官方评测指标和 `calibA` / `calibB` 校准系数均按固定 200 题口径计算；50/100/150 题是从固定 200 题中按难度档分层抽取的子集，沿用同组校准系数，实际误差未单独标定，不能与 200 题指标直接横向比较。
+- 网页端精准模式可在 50、100、150、200 题之间选择（默认 200 题）；题量越少越快，但读数波动更大。50/100/150 题是从固定 200 题中按难度档 T1–T7 分层抽取的子集，分层规则与网页一致；四档均已完成按模型留一校准与直接部署两套标定，结果见[不同题量的子集标定](#不同题量的子集标定)。200 题仍是官方主口径，`calibA` / `calibB` 默认取 200 题结果。
 
 ## 判卷源码与独立运行
 
@@ -135,9 +146,10 @@ V17 精准模式的完整判卷流程放在 `source/grader/` 下，依赖 `sourc
 | `source/core/tokenizer.py` | v6 词表 Python 分词器 |
 | `source/core/model_v14.py` | V14/V15/V16/V17 主干模型结构 |
 | `source/grader/train_grader_v17.py` | 冻结 V17 主干并提取 160 维特征，训练线性判卷头，输出 5 折 OOF 概率、固定 200/50 题指标和校准系数 |
-| `source/grader/export_grader_v17.py` | 导出未编码的 `grader_weights.bin`、`grader_meta.json` 和 `fixed200_frozen_ids.json` |
+| `source/grader/eval_subsets_v17.py` | 读取 5 折 OOF 判卷概率，按网页 50/100/150/200 题分层规则计算留一校准与直接部署指标，可用 `--update-meta` 写入元数据 |
+| `source/grader/export_grader_v17.py` | 导出未编码的 `grader_weights.bin`、`grader_meta.json` 和 `fixed200_frozen_ids.json`；可选 `--subsets` 写入子集标定结果 |
 | `source/grader/grader_infer_v17.py` | 独立判卷推理程序，加载 `model/v17/` 后对单题或固定 200 题输出判对概率；固定 200 题回答齐全时按 `calibA` / `calibB` 换算参数量 |
-| `source/grader/grader_common.py` | 固定 200 题选择、留一校准指标与未编码权重读取等公共函数 |
+| `source/grader/grader_common.py` | 固定 200 题选择、网页 50/100/150/200 题分层抽取、留一校准指标与未编码权重读取等公共函数 |
 | `source/archive/export/export_grader_web.py` | V15 时期的网页内嵌导出脚本，输出 base64；仅作为历史流程参考，仓库模型目录中的正式权重均为未编码 `.bin` |
 
 根目录的两份训练词表供 `source/` 下脚本使用：
@@ -146,6 +158,8 @@ V17 精准模式的完整判卷流程放在 `source/grader/` 下，依赖 `sourc
 - `token_vocab_v6.json`：头 500 + 尾 200 字，适用于 V7/V15（700 字窗口）以及 V15 判卷缓存构建。
 
 固定 200 题的选择规则（`source/grader/grader_common.py` 已实现）：先保留 V15 的固定 50 题，其余 150 个名额按 T1–T7 剩余题量比例用最大余数法分配，再在各档剩余题池中按 `int((i + 0.5) * n / m)` 等距抽取，最后按题池顺序排序。这样得到的 200 题与仓库中的 `model/v17/fixed200_frozen_ids.json` 一致。
+
+网页子集的选择规则（`source/grader/grader_common.py` 的 `web_subset_indices()`）：在固定 200 题池内按 T1–T7 首次出现顺序分组，各档名额按题量比例用最大余数法分配，余数相同按原顺序；档内再按 `int((j + 0.5) * m / k)` 等距抽取，最后按题池顺序输出。该规则与网页 `selectProbeQuestions()` 一致。
 
 ### 快速示例（无需额外数据）
 
@@ -179,19 +193,27 @@ python source/grader/train_grader_v17.py \
   --data source/grader/cache/ikp_grader_v15 \
   --out source/grader/_runs/v17_grader
 
-# 3. 导出未编码判卷头与固定 200 题元数据
+# 3. 评估 50/100/150/200 题子集标定
+python source/grader/eval_subsets_v17.py \
+  --data source/grader/cache/ikp_grader_v15 \
+  --prob source/grader/_runs/v17_grader/grader_prob_allfeats.npy \
+  --meta model/v17/grader_meta.json \
+  --out source/grader/_runs/v17_grader/subset_calibration.json
+
+# 4. 导出未编码判卷头与固定 200 题元数据
 python source/grader/export_grader_v17.py \
   --ikp-root /path/to/ikp-main \
   --data source/grader/cache/ikp_grader_v15 \
+  --subsets source/grader/_runs/v17_grader/subset_calibration.json \
   --out source/grader/_runs/v17_grader_bundle
 
-# 4. 单题判卷：输出判对概率
+# 5. 单题判卷：输出判对概率
 python source/grader/grader_infer_v17.py --model-dir model/v17 \
   --question "What is the capital of Portugal?" \
   --gold "Lisbon" \
   --response "Lisbon"
 
-# 5. 固定 200 题完整判卷：answers.json 为 {"IKP_T1_0004": "模型回答", ...}
+# 6. 固定 200 题完整判卷：answers.json 为 {"IKP_T1_0004": "模型回答", ...}
 #    回答齐全时输出 meanProb、log10ParamsB 和 paramsB
 python source/grader/grader_infer_v17.py --model-dir model/v17 --responses answers.json
 ```
@@ -210,6 +232,21 @@ python source/grader/grader_infer_v17.py --model-dir model/v17 --responses answe
 | V17 Pro 精准 | 固定 200 题、93 个模型，按模型留一校准 | — | 1.51× | 68.8% | — |
 
 快速模式的四行使用同一验证集口径；精准模式中 V15/V16 使用固定 50 题、V17 使用固定 200 题，数字不能直接横向比较。V17 精准模式的判卷 F1 约为 96.2%，68.8% 只对应这套固定 200 题。
+
+### 不同题量的子集标定
+
+![不同题量的子集标定](assets/subset-calibration.svg)
+
+表中“留一校准”对每个题量重新按模型留一拟合 `calibA` / `calibB`；“直接部署”沿用 200 题的判卷头与校准系数。两倍以内命中率越高越好，中位误差倍数越低越好。
+
+| 题量 | T1–T7 配额 | 留一命中率 | 留一中位误差 | 部署命中率 | 部署中位误差 | 部署 MAE（log10） |
+|---:|---|---:|---:|---:|---:|---:|
+| 50 | 8 / 7 / 7 / 7 / 7 / 7 / 7 | 53.8% | 1.86× | 55.9% | 1.85× | 0.3233 |
+| 100 | 16 / 15 / 14 / 14 / 14 / 14 / 13 | 71.0% | 1.68× | 64.5% | 1.73× | 0.2745 |
+| 150 | 23 / 23 / 21 / 21 / 21 / 21 / 20 | 67.7% | 1.55× | 67.7% | 1.49× | 0.2608 |
+| 200 | 31 / 30 / 28 / 28 / 28 / 28 / 27 | 68.8% | 1.51× | 69.9% | 1.50× | 0.2542 |
+
+50 题明显更粗；100–200 题差距较小，100 题略高属于抽样波动。题量越少，单个模型答题结果的随机性影响越大。
 
 ## 模型结构
 
