@@ -1,0 +1,39 @@
+name: Smoke test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas scipy scikit-learn
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: Compile Python sources
+        run: python -m compileall -q source
+
+      - name: Run example subset
+        run: |
+          python source/grader/grader_infer_v17.py --model-dir model/v17 \
+            --responses examples/answers_subset.json --allow-partial > /tmp/smoke.json
+          python - <<'PY'
+          import json
+          with open('/tmp/smoke.json', encoding='utf-8') as f:
+              data = json.load(f)
+          assert data['answered'] == 12, data.get('answered')
+          assert data['total'] == 200, data.get('total')
+          assert len(data['perQuestion']) == 12
+          print('smoke ok:', data['answered'], '/', data['total'])
+          PY
