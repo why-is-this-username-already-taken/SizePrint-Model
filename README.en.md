@@ -60,9 +60,27 @@ source .venv/bin/activate
 
 > This repository contains the model weights, training/export source code, and the V17 grading CLI; the web application is not included.
 
+## Minimum requirements
+
+The following applies only to running V17 grading locally with the `deploy.py` dependency set. The full training pipeline has higher requirements.
+
+| Item | Minimum | Recommended |
+|---|---|---|
+| OS | 64-bit Windows 10/11, macOS, or Linux | Common 64-bit systems |
+| Python | 3.10 or newer | 3.10–3.12 |
+| CPU | Ordinary dual-core CPU | 4 cores or more |
+| RAM | 1 GB (starts, but tight) | 2 GB or more |
+| Disk | At least 1.5 GB free | 2 GB or more |
+| GPU | Not required | CPU inference is sufficient |
+
+- The V17 weights are about 8 MB, and the model and code total only tens of MB; most disk usage comes from CPU-only PyTorch in `.venv`.
+- The 12-question smoke test measured about 650 MB peak RAM and about 4.7 seconds (including startup and dependency loading).
+- Internet access is only needed for the first `git clone` and for `python3 deploy.py` to install dependencies; after deployment it can run offline.
+
 ## Contents
 
 - [One-command local deploy](#one-command-local-deploy)
+- [Minimum requirements](#minimum-requirements)
 - [Repository structure](#repository-structure)
 - [Models](#models)
 - [Mode diagrams](#mode-diagrams)
