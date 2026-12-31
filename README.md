@@ -30,6 +30,7 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 
 ## 目录
 
+- [本地部署（一键）](#本地部署一键)
 - [仓库结构](#仓库结构)
 - [模型](#模型)
 - [模式示意图](#模式示意图)
@@ -41,6 +42,38 @@ SizePrint 是一个参数称重器，根据一段模型回答的文本估算其�
 - [训练数据](#训练数据)
 - [注意事项](#注意事项)
 - [许可证与商标](#许可证与商标)
+
+## 本地部署（一键）
+
+模型权重已经随仓库提供，`git clone` 后不需要再单独下载权重。先确认电脑装有 Python 3.10 或更高版本，然后在仓库根目录运行：
+
+```bash
+git clone https://github.com/why-is-this-username-already-taken/SizePrint-Model.git
+cd SizePrint-Model
+python3 deploy.py
+```
+
+Windows 如果 `python3` 不可用，把最后一行换成 `py deploy.py` 或 `python deploy.py`。
+
+`deploy.py` 会自动完成：
+
+1. 创建并复用 `.venv` 虚拟环境；
+2. 安装 `numpy`、`pandas`、`scipy`、`scikit-learn` 和 CPU 版 `torch`（Linux / Windows 默认从 PyTorch CPU 源下载；macOS 使用默认源）；
+3. 编译检查 `source/` 下的 Python 文件；
+4. 用仓库自带的 `examples/answers_subset.json` 跑一遍 12 题冒烟测试，确认模型权重和依赖都正常；
+5. 打印虚拟环境激活命令和判卷示例。
+
+部署完成后会打印虚拟环境激活命令。也可以手动激活：
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+```
+
+> 本仓库提供的是模型权重、训练/导出源码和 V17 判卷命令行；网页端不在本仓库中。
 
 ## 仓库结构
 
@@ -66,6 +99,7 @@ source/
 └── requirements-grader.txt
 token_vocab_v6.json           # 700 字窗口训练词表
 token_vocab_v6_ctx5000.json   # 5000 字窗口训练词表
+deploy.py                     # 本地一键部署脚本
 ```
 
 V17 判卷相关文件在 `source/grader/`，依赖 `source/core/` 中的主干、分词和特征模块；`source/archive/` 为历史文件，路径与默认值仍按旧目录结构编写，不保证直接运行。
