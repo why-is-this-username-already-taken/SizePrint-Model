@@ -43,7 +43,7 @@ On Windows, if `python3` is not available, use `py deploy.py` or `python deploy.
 `deploy.py` automatically:
 
 1. Creates or reuses a `.venv` virtual environment;
-2. Installs `numpy`, `pandas`, `scipy`, `scikit-learn`, and CPU-only `torch` (Linux / Windows use the PyTorch CPU index by default; macOS uses the default index);
+2. Installs only `numpy` and CPU-only `torch` (Linux / Windows use the PyTorch CPU index by default; macOS uses the default index) — local inference no longer needs `pandas`, `scipy`, or `scikit-learn`, so installation is lighter and smaller;
 3. Compiles and checks the Python files under `source/`;
 4. Runs a 12-question smoke test using `examples/answers_subset.json` to verify that the weights and dependencies work;
 5. Prints the virtual-environment activation command and grading examples.
@@ -211,7 +211,7 @@ python source/grader/grader_infer_v17.py --model-dir model/v17 \
 
 ### Full pipeline
 
-Dependencies: Python 3, `numpy`, `scipy`, `scikit-learn`, and `torch` (see `source/requirements-grader.txt`).
+Dependencies: Python 3, `numpy`, `pandas`, `scipy`, `scikit-learn`, and `torch` (see `source/requirements-grader.txt`); local V17 grading only needs `numpy` and CPU-only `torch`.
 
 ```bash
 # 1. Build grading cache (requires your own IKP data and V15/V17 vocabularies)
