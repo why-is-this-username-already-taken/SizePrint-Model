@@ -58,7 +58,7 @@ Windows 如果 `python3` 不可用，把最后一行换成 `py deploy.py` 或 `p
 `deploy.py` 会自动完成：
 
 1. 创建并复用 `.venv` 虚拟环境；
-2. 安装 `numpy`、`pandas`、`scipy`、`scikit-learn` 和 CPU 版 `torch`（Linux / Windows 默认从 PyTorch CPU 源下载；macOS 使用默认源）；
+2. 只安装 `numpy` 和 CPU 版 `torch`（Linux / Windows 默认从 PyTorch CPU 源下载；macOS 使用默认源）——本地推理不再需要 `pandas`、`scipy`、`scikit-learn`，安装更轻、更少；
 3. 编译检查 `source/` 下的 Python 文件；
 4. 用仓库自带的 `examples/answers_subset.json` 跑一遍 12 题冒烟测试，确认模型权重和依赖都正常；
 5. 打印虚拟环境激活命令和判卷示例。
@@ -211,7 +211,7 @@ python source/grader/grader_infer_v17.py --model-dir model/v17 \
 
 ### 完整流程
 
-依赖：Python 3、`numpy`、`scipy`、`scikit-learn`、`torch`（见 `source/requirements-grader.txt`）。
+依赖：Python 3、`numpy`、`pandas`、`scipy`、`scikit-learn`、`torch`（见 `source/requirements-grader.txt`）；只做 V17 本地判卷时只需要 `numpy` 和 CPU 版 `torch`。
 
 ```bash
 # 1. 构建判卷缓存（需要自备 IKP 数据和 V15/V17 词表）
