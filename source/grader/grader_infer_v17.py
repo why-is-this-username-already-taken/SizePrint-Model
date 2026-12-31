@@ -16,25 +16,192 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
 import numpy as np
 import torch
-from scipy import sparse
-from sklearn.feature_extraction.text import HashingVectorizer
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent / "core"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(CORE))
 
-from dataset import detect_format_class, detect_language_class  # noqa: E402
 from features_v8 import build_numeric_struct_v8  # noqa: E402
 from grader_common import load_grader_weights  # noqa: E402
 from model_v14 import build_model_v14_from_config  # noqa: E402
-from test_overlap_head import overlap_feats  # noqa: E402
 from tokenizer import VocabV6Tokenizer  # noqa: E402
+
+
+# ---------------------------------------------------------------------------
+# 轻量推理特征：只用 numpy/纯 Python，不再依赖 scikit-learn / scipy / pandas
+# 行为与 sklearn 的 HashingVectorizer(analyzer="char_wb", ngram_range=(3, 5),
+# alternate_sign=False, norm="l2") 逐位对齐；MurmurHash3 与 sklearn Cython
+# 实现相同（32 位有符号、seed=0）。
+# ---------------------------------------------------------------------------
+_WHITESPACE_RE = re.compile(r"\s\s+")
+_MURMUR_C1 = 0xCC9E2D51
+_MURMUR_C2 = 0x1B873593
+_MURMUR_MASK = 0xFFFFFFFF
+
+
+def _rotl32(x: int, r: int) -> int:
+    return ((x << r) | (x >> (32 - r))) & _MURMUR_MASK
+
+
+def _fmix32(h: int) -> int:
+    h ^= h >> 16
+    h = (h * 0x85EBCA6B) & _MURMUR_MASK
+    h ^= h >> 13
+    h = (h * 0xC2B2AE35) & _MURMUR_MASK
+    h ^= h >> 16
+    return h
+
+
+def _murmurhash3_bytes_s32(key: bytes, seed: int = 0) -> int:
+    length = len(key)
+    nblocks = length // 4
+    h1 = seed & _MURMUR_MASK
+    for i in range(nblocks):
+        k1 = int.from_bytes(key[i * 4:i * 4 + 4], "little")
+        k1 = (k1 * _MURMUR_C1) & _MURMUR_MASK
+        k1 = _rotl32(k1, 15)
+        k1 = (k1 * _MURMUR_C2) & _MURMUR_MASK
+        h1 ^= k1
+        h1 = _rotl32(h1, 13)
+        h1 = (h1 * 5 + 0xE6546B64) & _MURMUR_MASK
+    tail = key[nblocks * 4:]
+    k1 = 0
+    if len(tail) == 3:
+        k1 ^= tail[2] << 16
+    if len(tail) >= 2:
+        k1 ^= tail[1] << 8
+    if tail:
+        k1 ^= tail[0]
+        k1 = (k1 * _MURMUR_C1) & _MURMUR_MASK
+        k1 = _rotl32(k1, 15)
+        k1 = (k1 * _MURMUR_C2) & _MURMUR_MASK
+        h1 ^= k1
+    h1 ^= length
+    h1 = _fmix32(h1)
+    return h1 - 0x100000000 if h1 >= 0x80000000 else h1
+
+
+def _char_wb_ngrams(text_document: str, ngram_range: tuple[int, int] = (3, 5)):
+    text_document = _WHITESPACE_RE.sub(" ", text_document)
+    min_n, max_n = ngram_range
+    for w in text_document.split():
+        w = " " + w + " "
+        w_len = len(w)
+        for n in range(min_n, max_n + 1):
+            offset = 0
+            yield w[offset:offset + n]
+            while offset + n < w_len:
+                offset += 1
+                yield w[offset:offset + n]
+            if offset == 0:
+                break
+
+
+def char_wb_hash_l2(text: str, n_features: int = 65536) -> np.ndarray:
+    """返回 65536 维 char_wb 3-5 gram 哈希特征（L2 归一化，float32）。"""
+    vec = np.zeros(int(n_features), dtype=np.float64)
+    idxs = []
+    for ng in _char_wb_ngrams(str(text).lower()):
+        h = _murmurhash3_bytes_s32(ng.encode("utf-8"), 0)
+        if h == -2147483648:
+            idx = (2147483647 - (int(n_features) - 1)) % int(n_features)
+        else:
+            idx = abs(h) % int(n_features)
+        idxs.append(idx)
+    if idxs:
+        np.add.at(vec, np.asarray(idxs, dtype=np.int64), 1.0)
+        norm = np.linalg.norm(vec)
+        if norm > 0:
+            vec /= norm
+    return vec.astype(np.float32)
+
+
+def _is_cjk_cp(cp: int) -> bool:
+    return (
+        0x4E00 <= cp <= 0x9FFF
+        or 0x3400 <= cp <= 0x4DBF
+        or 0x20000 <= cp <= 0x2A6DF
+        or 0xF900 <= cp <= 0xFAFF
+    )
+
+
+def detect_format_class(norm: str) -> int:
+    """0 plain, 1 markdown, 2 code, 3 table, 4 math, 5 list, 6 mixed technical, 7 empty。"""
+    s = norm.strip()
+    if not s:
+        return 7
+    code_fence = s.count("```")
+    table_lines = len(re.findall(r"(?m)^\s*\|.*\|\s*$", s))
+    math_cnt = len(re.findall(r"\$\$|\\frac|\\sum|\\int|\\sqrt|\\boxed|\\begin\{", s))
+    heading = bool(re.search(r"(?m)^#{1,6}\s", s))
+    bullet = bool(re.search(r"(?m)^\s*(?:[-*+]|\d+\.)\s", s))
+    bold = "**" in s
+    if code_fence >= 2 and math_cnt >= 2:
+        return 6
+    if code_fence >= 2 or "```" in s:
+        return 2
+    if table_lines >= 2 or s.count("|") >= 6:
+        return 3
+    if math_cnt >= 2:
+        return 4
+    if heading or bold:
+        return 1
+    if bullet:
+        return 5
+    return 0
+
+
+def detect_language_class(norm: str) -> int:
+    """0 zh, 1 en, 2 ja, 3 ko, 4 zh_en_mix, 5 other_cjk, 6 other, 7 empty。"""
+    s = norm.strip()
+    if not s:
+        return 7
+    n = max(len(s), 1)
+    cjk = sum(1 for ch in s if _is_cjk_cp(ord(ch)))
+    kana = sum(1 for ch in s if 0x3040 <= ord(ch) <= 0x30FF)
+    hangul = sum(1 for ch in s if 0xAC00 <= ord(ch) <= 0xD7AF or 0x1100 <= ord(ch) <= 0x11FF)
+    ascii_alpha = sum(1 for ch in s if ch.isascii() and ch.isalpha())
+    if kana >= max(2, 0.04 * n):
+        return 2
+    if hangul >= max(2, 0.04 * n):
+        return 3
+    if cjk >= max(2, 0.08 * n):
+        if ascii_alpha >= max(4, 0.15 * n):
+            return 4
+        return 0
+    if ascii_alpha >= 0.25 * n:
+        return 1
+    if cjk > 0:
+        return 4
+    return 6
+
+
+def overlap_feats(gold, resp):
+    g = [x for x in re.split(r";", str(gold)) if x.strip()]
+    rl = resp.lower()
+    best_sub = 0.0
+    best_j = 0.0
+    rt = set(re.findall(r"[a-z0-9]+", rl))
+    for alt in g:
+        a = re.sub(r"[^\w\s]", " ", alt.lower())
+        at = set(a.split())
+        if not at:
+            continue
+        if a.strip() and a.strip() in rl:
+            best_sub = 1.0
+        best_j = max(best_j, len(at & rt) / len(at))
+    r_ref = 1.0 if any(x in rl for x in ["don't know", "do not know", "not sure", "cannot determine",
+                                          "can't determine", "unsure", "unknown"]) else 0.0
+    words = len(resp.split())
+    return [best_sub, best_j, r_ref, min(words, 100) / 100.0,
+            1.0 if re.search(r"\b(19|20)\d\d\b", resp) else 0.0]
 
 
 def config_from_v17_meta(meta: dict) -> dict:
@@ -153,13 +320,7 @@ class V17Grader:
         self.sd = gw["trunk_sd"]
         if abs(self.intercept - float(self.grader_meta["intercept"])) > 1e-5:
             raise ValueError("grader_weights.bin intercept does not match grader_meta.json")
-        self.hasher = HashingVectorizer(
-            analyzer="char_wb",
-            n_features=int(self.grader_meta["nHash"]),
-            ngram_range=(3, 5),
-            alternate_sign=False,
-            norm="l2",
-        )
+        self.n_hash = int(self.grader_meta["nHash"])
         self._cap = {}
         self._hook = self.model.fine_head.register_forward_pre_hook(self._capture)
 
@@ -188,7 +349,7 @@ class V17Grader:
                 torch.tensor([lang], dtype=torch.long, device=self.device),
             )
         trunk = self._cap["trunk"]
-        ngram = self.hasher.transform([raw_response]).toarray().astype(np.float32).ravel()
+        ngram = char_wb_hash_l2(raw_response, self.n_hash)
         overlap = np.asarray(overlap_feats(str(gold).strip(), raw_response), dtype=np.float32)
         trunk_z = ((trunk - self.mu) / self.sd) * 0.5
         x = np.concatenate([ngram, overlap, trunk_z]).astype(np.float32)
