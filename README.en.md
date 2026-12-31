@@ -28,8 +28,41 @@ Online demos:
 - Main demo: https://4kn3thj2nryk4.doubao.link/app/app_17me0v83h09
 - Detailed disclaimer: https://4kn3thj2nryk4.doubao.link/app/app_17mm8ppqckh
 
+## One-command local deploy
+
+Model weights are already included in this repository, so `git clone` downloads them together with the code. Make sure Python 3.10 or newer is installed, then run from the repository root:
+
+```bash
+git clone https://github.com/why-is-this-username-already-taken/SizePrint-Model.git
+cd SizePrint-Model
+python3 deploy.py
+```
+
+On Windows, if `python3` is not available, use `py deploy.py` or `python deploy.py`.
+
+`deploy.py` automatically:
+
+1. Creates or reuses a `.venv` virtual environment;
+2. Installs `numpy`, `pandas`, `scipy`, `scikit-learn`, and CPU-only `torch` (Linux / Windows use the PyTorch CPU index by default; macOS uses the default index);
+3. Compiles and checks the Python files under `source/`;
+4. Runs a 12-question smoke test using `examples/answers_subset.json` to verify that the weights and dependencies work;
+5. Prints the virtual-environment activation command and grading examples.
+
+After deployment, you can also activate the environment manually:
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+```
+
+> This repository contains the model weights, training/export source code, and the V17 grading CLI; the web application is not included.
+
 ## Contents
 
+- [One-command local deploy](#one-command-local-deploy)
 - [Repository structure](#repository-structure)
 - [Models](#models)
 - [Mode diagrams](#mode-diagrams)
@@ -66,6 +99,7 @@ source/
 └── requirements-grader.txt
 token_vocab_v6.json           # 700-character-window training vocabulary
 token_vocab_v6_ctx5000.json   # 5000-character-window training vocabulary
+deploy.py                     # one-command local deployment script
 ```
 
 V17 grading files are in `source/grader/` and depend on the backbone, tokenizer, and feature modules in `source/core/`. Files under `source/archive/` are historical and still use the old directory layout for paths and defaults; they are not guaranteed to run directly.
