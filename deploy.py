@@ -6,7 +6,7 @@
 
 它会自动：
 1. 创建并复用 .venv 虚拟环境；
-2. 安装 numpy、pandas、scipy、scikit-learn 和 CPU 版 torch；
+2. 安装 numpy 和 CPU 版 torch（本地推理只需要这两个包，不再安装 pandas / scipy / scikit-learn）；
 3. 编译检查 source/ 下的 Python 文件；
 4. 用 examples/answers_subset.json 跑一遍 12 题冒烟测试。
 
@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BASE_PACKAGES = ["numpy", "pandas", "scipy", "scikit-learn"]
+BASE_PACKAGES = ["numpy"]
 TORCH_PACKAGE = "torch"
 PYTORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 
@@ -87,7 +87,7 @@ def install_dependencies(py: Path) -> None:
 def verify_install(py: Path) -> None:
     run([str(py), "-m", "compileall", "-q", str(ROOT / "source")])
     code = (
-        "import numpy, pandas, scipy, sklearn, torch; "
+        "import numpy, torch; "
         "print('依赖版本：', 'numpy', numpy.__version__, '| torch', torch.__version__)"
     )
     run([str(py), "-c", code])
@@ -127,7 +127,7 @@ def print_next_steps(venv_dir: Path, py: Path) -> None:
         activate = f"{venv_dir}\\Scripts\\activate"
     else:
         activate = f"source {venv_dir}/bin/activate"
-    print("\n部署完成！")
+    print("\n部署完成！本地推理依赖：numpy + CPU 版 torch")
     print(f"1) 激活虚拟环境：{activate}")
     print("2) 单题判卷示例：")
     print(

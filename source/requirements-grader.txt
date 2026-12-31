@@ -1,3 +1,4 @@
+# 完整训练/评估流程依赖；只运行 V17 独立判卷时只需 numpy + CPU 版 torch（见 deploy.py）
 numpy
 pandas
 scipy
