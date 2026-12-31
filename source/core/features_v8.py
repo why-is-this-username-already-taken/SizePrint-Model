@@ -14,13 +14,32 @@ from collections import Counter
 
 import numpy as np
 
-from dataset import (
-    BIN_EDGES_B,
-    BIN_LOG_EDGES,
-    NUM_BINS,
-    _is_cjk_cp,
-    _norm_cdf,
+BIN_MIN_B = 1.24
+BIN_MAX_B = 10000.0
+NUM_BINS = 12
+BIN_RATIO = (BIN_MAX_B / BIN_MIN_B) ** (1.0 / NUM_BINS)
+BIN_EDGES_B = np.array(
+    [BIN_MIN_B * (BIN_RATIO ** i) for i in range(NUM_BINS + 1)], dtype=np.float64
 )
+BIN_LOG_EDGES = np.log10(BIN_EDGES_B)
+
+
+def _is_cjk_cp(cp: int) -> bool:
+    return (
+        0x4E00 <= cp <= 0x9FFF
+        or 0x3400 <= cp <= 0x4DBF
+        or 0x20000 <= cp <= 0x2A6DF
+        or 0xF900 <= cp <= 0xFAFF
+    )
+
+
+def _norm_cdf(x: np.ndarray) -> np.ndarray:
+    out = np.empty_like(x, dtype=np.float64)
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    for i, xi in enumerate(np.ravel(x)):
+        out.ravel()[i] = 0.5 * (1.0 + math.erf(float(xi) * inv_sqrt2))
+    return out.reshape(np.shape(x))
+
 
 NUMERIC_STRUCT_DIM_V8 = 60
 NUM_FINE_BINS = 60
