@@ -8,3 +8,4 @@ checkpoints/
 checkpoints_*/
 .ipynb_checkpoints/
 _runs/
+.venv/
